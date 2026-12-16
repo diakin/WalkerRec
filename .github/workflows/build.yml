@@ -37,13 +37,13 @@ jobs:
             if timeout 300 sudo apt-get update -q -o Acquire::Retries=3 -o Acquire::http::Timeout=30 \
               && timeout 900 sudo apt-get install -y -q -o Acquire::Retries=3 -o Acquire::http::Timeout=30 \
                    fpc-3.2.2 fpc-source-3.2.2 fp-units-win-rtl-3.2.2 lazarus-src-3.0 \
-                   binutils-mingw-w64-x86-64 ffmpeg python3-numpy zip; then
+                   binutils-mingw-w64-x86-64 gcc-mingw-w64-x86-64 ffmpeg python3-numpy zip; then
               break
             fi
             echo "apt: attempt $attempt failed"
             sleep 15
           done
-          command -v ppcx64 && command -v x86_64-w64-mingw32-windres && command -v ffmpeg
+          command -v ppcx64 && command -v x86_64-w64-mingw32-windres && command -v x86_64-w64-mingw32-gcc && command -v ffmpeg
 
       # Go 1.20: the last Go for Windows 7
       - uses: actions/setup-go@v5

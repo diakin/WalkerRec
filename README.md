@@ -26,7 +26,7 @@ Workflow `build` (`.github/workflows/build.yml`) при каждом push в `ma
 Локально (Debian или Ubuntu):
 
 ```
-sudo apt-get install fpc-3.2.2 fpc-source-3.2.2 fp-units-win-rtl-3.2.2 lazarus-src-3.0 binutils-mingw-w64-x86-64
+sudo apt-get install fpc-3.2.2 fpc-source-3.2.2 fp-units-win-rtl-3.2.2 lazarus-src-3.0 binutils-mingw-w64-x86-64 gcc-mingw-w64-x86-64
 WalkerRec/build.sh                # dist/win64/WalkerRec.exe
 cd walker-rec && GOOS=windows GOARCH=amd64 go build -o walker-rec.exe .
 ```
