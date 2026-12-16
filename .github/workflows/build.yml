@@ -1,0 +1,92 @@
+# WalkerRec and walker-rec: build and checks at every push to main; a release with "[release]"
+# in the message of any commit of the push, or a manual run with release=true.
+name: build
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Publish a release"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    # only in the public repository: there GitHub Actions costs nothing (a private one spends the
+    # monthly minutes of the account)
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Checkout (full history for the build number)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Tools
+        timeout-minutes: 20
+        run: |
+          for attempt in 1 2 3; do
+            if timeout 300 sudo apt-get update -q -o Acquire::Retries=3 -o Acquire::http::Timeout=30 \
+              && timeout 900 sudo apt-get install -y -q -o Acquire::Retries=3 -o Acquire::http::Timeout=30 \
+                   fpc-3.2.2 fpc-source-3.2.2 fp-units-win-rtl-3.2.2 lazarus-src-3.0 \
+                   binutils-mingw-w64-x86-64 ffmpeg python3-numpy zip; then
+              break
+            fi
+            echo "apt: attempt $attempt failed"
+            sleep 15
+          done
+          command -v ppcx64 && command -v x86_64-w64-mingw32-windres && command -v ffmpeg
+
+      # Go 1.20: the last Go for Windows 7
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.20.14"
+          cache: false
+
+      - name: walker-rec
+        working-directory: walker-rec
+        env:
+          GOTOOLCHAIN: local
+          CGO_ENABLED: "0"
+        run: |
+          go vet ./...
+          GOOS=windows GOARCH=amd64 go vet ./...
+          go test ./...
+          mkdir -p ../dist/win64 ../dist/win32
+          GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o ../dist/win64/walker-rec.exe .
+          GOOS=windows GOARCH=386 go build -trimpath -ldflags "-s -w" -o ../dist/win32/walker-rec.exe .
+
+      - name: WalkerRec
+        run: WalkerRec/build.sh
+
+      - name: Checks of the codecs
+        run: WalkerRec/tests/run_tests.sh
+
+      - name: Release
+        if: (github.event_name == 'workflow_dispatch' && inputs.release) || (github.event_name == 'push' && contains(toJSON(github.event.commits.*.message), '[release]'))
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          number=$(git rev-list --count HEAD)
+          mkdir -p release/WalkerRec release/walker-rec
+          cp dist/win64/WalkerRec.exe WalkerRec/README.md release/WalkerRec/
+          cp WalkerRec/codecs/shine/COPYING release/WalkerRec/LICENSE-shine-LGPL.txt
+          cp dist/win64/walker-rec.exe release/walker-rec/walker-rec.exe
+          cp dist/win32/walker-rec.exe release/walker-rec/walker-rec32.exe
+          cp walker-rec/README.md release/walker-rec/README.md
+          (cd release && zip -q -r -9 WalkerRec.zip WalkerRec && zip -q -r -9 walker-rec.zip walker-rec)
+          git log -1 --format='%s%n%n%b' | grep -v -e '^Co-Authored-By:' -e '^Claude-Session:' > notes.txt
+          printf '\nСборка %s (%s).\n' "$number" "$(git log -1 --format=%cd --date=format:%d.%m.%Y)" >> notes.txt
+          printf 'WalkerRec.zip — программа с окном (Windows 7 и новее, 64 бита): запись звука компьютера в MP3 с запуском по звуку и проигрыватель WAV, MP3, OGG, FLAC; WalkerRec.exe, README.md.\n' >> notes.txt
+          printf 'walker-rec.zip — консольная утилита записи звука компьютера в MP3 (Windows 7 и новее): walker-rec.exe (64 бита), walker-rec32.exe (32 бита), README.md.\n' >> notes.txt
+          gh release create "build-$number" release/WalkerRec.zip release/walker-rec.zip \
+            --target "$GITHUB_SHA" --title "WalkerRec $number" --notes-file notes.txt --latest

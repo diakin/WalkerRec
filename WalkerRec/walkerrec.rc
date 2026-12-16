@@ -1,0 +1,3 @@
+// WalkerRec: the icon and the manifest (themed controls of Windows, DPI)
+MAINICON ICON "walkerrec.ico"
+1 24 "walkerrec.manifest"

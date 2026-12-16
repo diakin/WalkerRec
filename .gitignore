@@ -1,0 +1,4 @@
+dist/
+WalkerRec/codecs/linux64/
+WalkerRec/lib/
+WalkerRec/*.lps
