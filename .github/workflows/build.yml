@@ -78,11 +78,11 @@ jobs:
           set -e
           number=$(git rev-list --count HEAD)
           mkdir -p release/WalkerRec release/walker-rec
-          cp dist/win64/WalkerRec.exe WalkerRec/README.md release/WalkerRec/
+          cp dist/win64/WalkerRec.exe WalkerRec/README.md LICENSE release/WalkerRec/
           cp WalkerRec/codecs/shine/COPYING release/WalkerRec/LICENSE-shine-LGPL.txt
           cp dist/win64/walker-rec.exe release/walker-rec/walker-rec.exe
           cp dist/win32/walker-rec.exe release/walker-rec/walker-rec32.exe
-          cp walker-rec/README.md release/walker-rec/README.md
+          cp walker-rec/README.md LICENSE release/walker-rec/
           (cd release && zip -q -r -9 WalkerRec.zip WalkerRec && zip -q -r -9 walker-rec.zip walker-rec)
           git log -1 --format='%s%n%n%b' | grep -v -e '^Co-Authored-By:' -e '^Claude-Session:' > notes.txt
           printf '\nСборка %s (%s).\n' "$number" "$(git log -1 --format=%cd --date=format:%d.%m.%Y)" >> notes.txt

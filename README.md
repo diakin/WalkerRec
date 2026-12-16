@@ -39,5 +39,10 @@ cd walker-rec && GOOS=windows GOARCH=amd64 go build -o walker-rec.exe .
 - `WalkerRec/codecs/dr_*.h` — dr_libs (`WalkerRec/codecs/LICENSE-dr_libs`), `stb_vorbis.c` —
   на выбор MIT или общественное достояние (в конце файла).
 - `walker-rec/mp3` — кодировщик MP3 на Go, LGPL 2 (`walker-rec/mp3/LICENSE`).
-- У собственного кода WalkerRec и walker-rec лицензии пока нет: он открыт для чтения, права на него
-  у автора.
+
+## Лицензия
+
+WalkerRec и walker-rec — свободные программы под GNU LGPL версии 2.1 или (по вашему выбору) любой
+более поздней (`LICENSE`), как и встроенные кодировщики MP3 shine и его перевод на Go (они под
+GNU Library GPL 2, а она разрешает брать её более поздние версии, в том числе 2.1).
+Copyright (C) 2026 diakin (https://github.com/diakin).
