@@ -32,7 +32,10 @@ type
   TAudioPlayer = class(TThread)
   private
     FLock: TCriticalSection;
-    FWake: TEvent;      { commands }
+    { 17.12.2026: a Win32 event, not TEvent. In FPC 3.2.2 TEvent.Handle is a pointer to the RTL record of the
+      event, not the Windows handle: WaitForMultipleObjects with it failed at once (WAIT_FAILED) and the
+      thread spun - 25% of a 4-core CPU with the window just open }
+    FWakeEvent: THandle;  { commands }
     FDeviceEvent: THandle; { waveOut: a buffer played }
     FCommands: array of record
       Kind: TCommandKind;
@@ -141,7 +144,7 @@ function waveOutGetPosition(device: THandle; var time: TMMTimeRec; size: UINT): 
 constructor TAudioPlayer.Create;
 begin
   FLock := TCriticalSection.Create;
-  FWake := TEvent.Create(nil, False, False, '');
+  FWakeEvent := CreateEvent(nil, False, False, nil);
   FDeviceEvent := CreateEvent(nil, False, False, nil);
   FVolume := 1;
   FStatus.State := psEmpty;
@@ -153,10 +156,10 @@ end;
 destructor TAudioPlayer.Destroy;
 begin
   Terminate;
-  FWake.SetEvent;
+  SetEvent(FWakeEvent);
   inherited Destroy; { waits for Execute }
   CloseHandle(FDeviceEvent);
-  FWake.Free;
+  CloseHandle(FWakeEvent);
   FLock.Free;
 end;
 
@@ -172,7 +175,7 @@ begin
   finally
     FLock.Leave;
   end;
-  FWake.SetEvent;
+  SetEvent(FWakeEvent);
 end;
 
 procedure TAudioPlayer.Open(const fileName: string; autoPlay: Boolean);
@@ -499,7 +502,7 @@ var
   handles: array[0..1] of THandle;
 begin
   MaskFloatExceptions;
-  handles[0] := THandle(FWake.Handle);
+  handles[0] := FWakeEvent;
   handles[1] := FDeviceEvent;
   try
     while not Terminated do
@@ -546,7 +549,8 @@ begin
           SetState(psFinished);
         end;
       end;
-      WaitForMultipleObjects(2, @handles[0], False, 100);
+      if WaitForMultipleObjects(2, @handles[0], False, 100) = WAIT_FAILED then
+        Sleep(100); { never spin: a broken handle must not eat a CPU core }
     end;
   finally
     CloseDevice;

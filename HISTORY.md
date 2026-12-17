@@ -85,3 +85,19 @@
 - Исправление: `Application.CreateForm(TMainWindow, MainWindow)`, как в `walker/panel/walkerpanel.lpr`.
 - Проверено в Wine (Xvfb): окну послана команда закрытия `WM_SYSCOMMAND / SC_CLOSE` (как крестик). Прежняя
   сборка — окно закрылось, процесс остался; новая — процесс завершился.
+
+## 4. WalkerRec: 25% процессора при открытом окне (17.12.2026)
+
+Пользователь: «Walker_Rec почему-то занял 25% процессора просто когда окно открыто» (снимок AnVir: `WalkerRec.exe`
+25% на 4-ядерном процессоре, запись остановлена, проигрывание кончилось).
+
+- Причина (по исходникам FPC 3.2.2, `rtl/win/systhrd.inc`, `intBasicEventCreate`, и
+  `packages/fcl-base/src/syncobjs.pp`): `TEvent.Handle` в Windows — указатель на запись RTL
+  (`tbasiceventstate`, в ней `fhandle`), а не описатель события Windows. Поток проигрывателя
+  (`player.pas`, `TAudioPlayer.Execute`) ждал команд через `WaitForMultipleObjects` с этим значением; ожидание
+  сразу кончалось ошибкой (`WAIT_FAILED`), и цикл крутился без остановки — одно ядро целиком (в Wine ещё столько
+  же у `wineserver`).
+- Исправление: событие команд — обычное событие Windows (`CreateEvent`, `SetEvent`, `CloseHandle`); если ожидание
+  всё же кончается ошибкой, поток спит 100 мс.
+- Проверено в Wine (Xvfb), окно открыто, ничего не играет: прежняя сборка — `WalkerRec.exe` 43% и
+  `wineserver` 43% процессора, новая — около 1% у каждого.
