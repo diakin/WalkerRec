@@ -1,0 +1,9 @@
+build=19.12.2026 00:31:02
+source=D:\_F\balan\_SyntaxHLClaude\SyntaxHLBeta\projects\WalkerRec\WalkerRec\WalkerRec.lpi
+repo=D:\_F\balan\_SyntaxHLClaude\SyntaxHLBeta\projects\WalkerRec
+branch=main
+commit=741c20b61492dc45e952e1e6954194eece97a3ff
+changes=0
+untracked=2   (файлы не из репозитория)
+  ?? WalkerRec/WalkerRec.exe
+  ?? WalkerRec/WalkerRec_compile.bat
